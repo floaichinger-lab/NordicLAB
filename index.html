@@ -578,6 +578,29 @@ body.tr-mode .topbar{border-bottom:3px solid #10b981}
 .tr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tr-bar input{width:auto;min-width:200px}.tr-sep{flex:1}
 .tr-imp-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:#f8fafc}
 .tr-imp-list{max-height:260px;overflow:auto;margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px}
+.p2-tools{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}
+.p2-grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.p2-gl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-right:2px}
+.p2-grp input{min-width:170px}
+.p2p-wrap{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.p2p-wrap{grid-template-columns:1fr}}
+.p2p-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.p2p-right{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.p2p-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:6px}
+.p2p-srcs{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}
+.p2p-g{font-size:11px;color:#94a3b8;font-weight:700;margin:6px 0 0}
+.p2p-s{display:flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:13px;font-weight:600;text-align:left}
+.p2p-s span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2p-s:hover{background:#f1f6fc}
+.p2p-s.cur{border-color:#0284c7;background:#e0f2fe;box-shadow:inset 3px 0 0 #0284c7;color:#0b1f3a}
+.p2p-s .x{background:none;border:0;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer;padding:0 4px;border-radius:4px}.p2p-s .x:hover{color:#dc2626;background:#fee2e2}
+.p2p-drop,.p2p-drop *{text-transform:none!important;letter-spacing:0!important}.p2p-drop b{font-size:15px;color:#0369a1}
+.p2-grp input{width:auto!important;flex:0 1 190px}
+.p2p-drop{display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 10px;border:2px dashed #7dd3fc;border-radius:14px;background:#f0f9ff;cursor:pointer;text-align:center;color:#0369a1}
+.p2p-drop:hover,.p2p-drop.over{background:#e0f2fe;border-color:#0284c7}
+.p2p-drop input{display:none}
+.p2p-plus{font-size:30px;line-height:1;font-weight:300}
+.p2p-drop small{color:#64748b;font-size:12px}
 .tr-imp{display:flex;gap:8px;align-items:center;padding:4px 2px;font-size:13px;cursor:pointer}.tr-imp input{width:auto;min-width:0}
 #trjGrid{min-width:0;width:auto;border-collapse:separate;border-spacing:0}
 #trjGrid th,#trjGrid td{padding:4px 5px}
@@ -1435,29 +1458,34 @@ td.sl-ok{color:#047857;font-weight:700;background:#ecfdf5}td.sl-mid{color:#b4530
 
 <section class="card tr-entry-card" id="p220EntryCard">
 <div class="tr-head"><h2>Läufe &amp; Zeiten</h2><div class="acts"><span class="tr-note" id="p220Count" style="margin:0"></span></div></div>
-<div class="tr-bar">
-<button type="button" onclick="p220PdfToggle()">Aus PDF-Ergebnisliste</button>
-<button type="button" class="secondary" onclick="p220AddRace()">+ Lauf hinzufügen</button>
-<span class="tr-sep"></span>
-<button type="button" class="secondary" onclick="p220ImpToggle()">Aus Sportler-Datenbank</button>
-<input id="p220NewName" list="athleteList" autocomplete="off" placeholder="Neuer Sportler (Name)" onkeydown="if(event.key==='Enter')p220AddAthFromInput()">
-<button type="button" class="secondary" onclick="p220AddAthFromInput()">+ Sportler</button>
+<div class="p2-tools">
+<div class="p2-grp"><span class="p2-gl">Läufe</span><button type="button" onclick="p220PdfToggle()">+ PDF-Ergebnisliste</button><button type="button" class="secondary" onclick="p220AddRace()">+ Leerer Lauf</button></div>
+<div class="p2-grp"><span class="p2-gl">Sportler</span><button type="button" class="secondary" onclick="p220ImpToggle()">+ Aus Sportler-Datenbank</button><input id="p220NewName" list="athleteList" autocomplete="off" placeholder="Name eintippen …" onkeydown="if(event.key==='Enter')p220AddAthFromInput()"><button type="button" class="secondary" onclick="p220AddAthFromInput()">+ Sportler</button></div>
 </div>
 <div id="p220Import" class="tr-imp-box" style="display:none">
 <div class="tr-bar"><input id="p220ImpQ" placeholder="Suchen (Name, Verein, Jahrgang)" oninput="p220ImpRender()"><button type="button" class="secondary small" onclick="p220ImpAll(true)">Alle auswählen</button><button type="button" class="secondary small" onclick="p220ImpAll(false)">Keine</button><span class="tr-sep"></span><button type="button" onclick="p220ImpDo()">Auswahl übernehmen</button></div>
 <div id="p220ImpList" class="tr-imp-list"></div>
 </div>
-<div id="p220Pdf" class="tr-imp-box" style="display:none">
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
-<div class="span2"><label>Quelle</label><select id="p2pSrc" onchange="p220PdfSrc()"></select></div>
-<div><label>PDF hochladen</label><input type="file" id="p2pFile" accept="application/pdf,.pdf" multiple onchange="p220PdfUpload(this.files);this.value=''"></div>
+<div id="p220Pdf" class="tr-imp-box p2p" style="display:none">
+<div class="p2p-wrap">
+<aside class="p2p-left">
+<div class="p2p-h">Geladene PDFs</div>
+<div id="p2pSrcList" class="p2p-srcs"></div>
+<label class="p2p-drop" id="p2pDrop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');p220PdfUpload(event.dataTransfer.files)"><span class="p2p-plus">+</span><b>PDF hinzufügen</b><small>Datei hierher ziehen oder antippen</small><input type="file" id="p2pFile" accept="application/pdf,.pdf" multiple onchange="p220PdfUpload(this.files);this.value=''"></label>
+</aside>
+<section class="p2p-right">
+<select id="p2pSrc" hidden onchange="p220PdfSrc()"></select>
+<div class="p2p-h" id="p2pTitle">Ergebnisliste</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
 <div id="p2pSecWrap" style="display:none"><label>Liste / Abschnitt</label><select id="p2pSec" onchange="p220PdfRender()"></select></div>
 <div><label>Spalte mit Zeit / Rückstand</label><select id="p2pCol" onchange="p220PdfRender()"></select></div>
-<div class="span2"><label>Name des Laufs</label><input id="p2pRace" placeholder="z. B. DM Oberhof"></div>
+<div><label>Name des Laufs</label><input id="p2pRace" placeholder="z. B. DM Oberhof"></div>
 </div>
-<p class="tr-note" id="p2pMsg">Lade die Ergebnisliste als PDF hoch oder wähle eine Liste, die du in der Wettkampfanalyse schon geladen hast. Die Zeiten werden als Lauf übernommen, die Rückstände zum Schnellsten rechnet das Tool selbst.</p>
+<p class="tr-note" id="p2pMsg">Links ein PDF hinzufügen oder eine geladene Liste wählen – sie erscheint dann hier. Die Zeiten werden als Lauf übernommen, die Rückstände zum Schnellsten rechnet das Tool selbst.</p>
 <div class="tr-bar" id="p2pBar" style="display:none"><input id="p2pQ" placeholder="Suchen (Name)" oninput="p220PdfRender()"><button type="button" class="secondary small" onclick="p220PdfAll('all')">Alle</button><button type="button" class="secondary small" onclick="p220PdfAll('have')">Nur Sportler der Liste</button><button type="button" class="secondary small" onclick="p220PdfAll('none')">Keine</button><span class="tr-sep"></span><button type="button" onclick="p220PdfDo()">Als Lauf übernehmen</button></div>
 <div id="p2pList" class="tr-imp-list"></div>
+</section>
+</div>
 </div>
 <div class="tr-scroll" style="margin-top:12px"><table class="tr-tab" id="p220Grid"></table></div>
 <p class="tr-note">Zeiten als m:ss,d (z. B. 1:52,3) oder in Sekunden (42,5) eintragen – Laufzeit oder Rückstand, beides geht, der Unterschied zum Schnellsten ist entscheidend. Enter springt eine Zeile tiefer. Alles wird sofort gespeichert und berechnet.</p>
@@ -7135,10 +7163,23 @@ function p220PdfToggle(){
  if(on){p2pFillSrc(); p220PdfSrc()}
 }
 function p2pFillSrc(keep){
- const S=p2pSources(); const s=$('p2pSrc');
+ const S=p2pSources(); const s=$('p2pSrc'); const old=s.value;
  s.innerHTML=S.length?S.map((x,i)=>`<option value="${i}">${esc(x.label)}</option>`).join(''):'<option value="">– noch keine Liste –</option>';
- if(keep!=null&&S[keep]) s.value=String(keep);
+ if(keep!=null&&S[keep]) s.value=String(keep); else if(old!==''&&S[+old]) s.value=old;
+ p2pMarkList();
 }
+function p2pMarkList(){
+ const S=p2pSources(), cur=$('p2pSrc').value; let h='', g='';
+ S.forEach((x,i)=>{
+   const grp=i<p2src.length?'Hochgeladen':'Aus der Wettkampfanalyse';
+   if(grp!==g){g=grp; h+=`<div class="p2p-g">${grp}</div>`}
+   const nm=x.label.replace(/^(Hochgeladen|Wettkampfanalyse): /,'');
+   h+=`<div class="p2p-s${String(i)===cur?' cur':''}" role="button" tabindex="0" title="${esc(nm)}" onclick="p2pPick(${i})" onkeydown="if(event.key==='Enter')p2pPick(${i})"><span>${esc(nm)}</span>${i<p2src.length?`<button type="button" class="x" title="Aus der Liste entfernen" onclick="event.stopPropagation();p2pDel(${i})">×</button>`:''}</div>`;
+ });
+ $('p2pSrcList').innerHTML=h||'<p class="tr-note" style="margin:0">Noch keine PDF geladen.</p>';
+}
+function p2pPick(i){$('p2pSrc').value=String(i); p220PdfSrc()}
+function p2pDel(i){p2src.splice(i,1); p2pFillSrc(Math.max(0,Math.min(i,p2pSources().length-1))); p220PdfSrc()}
 async function p220PdfUpload(list){
  const files=[...(list||[])]; if(!files.length) return; let added=0;
  for(const f of files){
@@ -7163,8 +7204,9 @@ function p2pCandCols(f){
 }
 const P2P_TYPE={time:'Zeit',ttime:'Gesamtzeit',gap:'Rückstand',jgap:'Rückstand Sprung'};
 function p220PdfSrc(){
- const f=p2pCur(); const secW=$('p2pSecWrap');
- if(!f){$('p2pBar').style.display='none'; $('p2pList').innerHTML=''; return}
+ const f=p2pCur(); const secW=$('p2pSecWrap'); p2pMarkList();
+ $('p2pTitle').textContent=f?(f.title||f.name||'Ergebnisliste'):'Ergebnisliste';
+ if(!f){$('p2pBar').style.display='none'; $('p2pList').innerHTML=''; secW.style.display='none'; $('p2pMsg').textContent='Links ein PDF hinzufügen oder eine geladene Liste wählen – sie erscheint dann hier.'; return}
  const secs=f.sections&&f.sections.length>1?f.sections:[];
  secW.style.display=secs.length?'':'none'; $('p2pSec').innerHTML=secs.map(s=>`<option>${esc(s)}</option>`).join(''); if(secs.length&&secs.includes(f.secSel)) $('p2pSec').value=f.secSel;
  const C=p2pCandCols(f), sel=$('p2pCol');
