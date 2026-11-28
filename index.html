@@ -390,7 +390,7 @@ body[data-av="charts"] #anaCard>:not(.ana-bar),body[data-av="cmp"] #anaCard>:not
 .ana-left{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .ana-left>div{display:contents}
 .ana-left .jchart{margin:0;min-width:0}
-.ana-left #anaChart>.jchart,.ana-left #anaScatter>.jchart,.ana-left #anaSpeedX>.jchart{grid-column:1/-1}
+.ana-left #anaChart>.jchart,.ana-left #anaScatter>.jchart,.ana-left #anaSpeedX>.jchart,.ana-left #anaNat>.jchart{grid-column:1/-1}
 .ana-left>#anaChart,.ana-left>#anaScatter{display:block;grid-column:1/-1}
 .ana-left>#anaChart:empty,.ana-left>#anaScatter:empty{display:none}
 .ana-left.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1367,7 +1367,7 @@ td.sl-ok{color:#047857;font-weight:700;background:#ecfdf5}td.sl-mid{color:#b4530
 <div class="listhead lh-ana"></div>
 <div class="ana-bar noprint">
 <div id="anaSecWrap" style="display:none"><label>Klasse / Abschnitt</label><select id="anaSec" onchange="anaSetSec(this.value)"></select></div>
-<div><label>Hervorheben</label><input id="anaMark" placeholder="Name, Verein oder Verband – mehrere mit Komma, z. B. GER, Oberhof" oninput="anaSaveMark(); anaRenderResults()"></div>
+<div><label>Hervorheben</label><input id="anaMark" placeholder="Name, Verein oder Verband – mehrere mit Komma, z. B. GER (nur Nation), Oberhof" oninput="anaSaveMark(); anaRenderResults()"></div>
 <label class="chk"><input type="checkbox" id="anaDbMark" onchange="anaSaveMark(); anaRenderResults()"> Sportler aus meiner Datenbank hervorheben</label>
 <label class="chk"><input type="checkbox" id="anaOnly" onchange="anaRenderResults()"> Nur hervorgehobene zeigen</label>
 </div>
@@ -1395,7 +1395,7 @@ td.sl-ok{color:#047857;font-weight:700;background:#ecfdf5}td.sl-mid{color:#b4530
 <div class="ana-dash" id="anaDash">
 <div class="ana-kpis" id="anaDKpis"></div>
 <div class="ana-ov" id="anaOv"></div>
-<div class="ana-leftc"><div class="chartbox ana-left" id="anaLeft"><div id="anaChart"></div><div id="anaScatter"></div><div id="anaSpeedX"></div><div id="anaGroups"></div></div></div>
+<div class="ana-leftc"><div class="chartbox ana-left" id="anaLeft"><div id="anaChart"></div><div id="anaSpeedX"></div><div id="anaScatter"></div><div id="anaNat"></div><div id="anaGroups"></div></div></div>
 <div class="chartbox ana-right pie-row" id="anaPies"></div>
 </div>
 </section>
@@ -4587,9 +4587,11 @@ function anaEntries(f){
 }
 function anaMarks(){return ($('anaMark').value||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)}
 const anaNameKey=s=>normName(s).toLowerCase().split(' ').filter(Boolean).sort().join(' ');
+const ANA_NATS=new Set('AUT GER SUI ITA FRA NOR SWE FIN POL SLO CZE SVK JPN USA CAN KAZ RUS CHN KOR ROU BUL HUN EST LAT LTU UKR BLR TUR GBR NED BEL ESP AND ARG AUS NZL CRO SRB BIH GRE DEN ISL LIE LUX MKD MNE AZE ARM GEO MDA MGL PRK IRI ISR BRA CHI MEX IND ROC OAR KOS AIN TPE HKG SMR ALB LIB IRL POR CYP MAS THA'.split(' '));
 function anaIsMarked(e,marks,dbKeys){
- const hay=[e.name,e.club,e.nat].join(' ').toLowerCase();
- return marks.some(m=>hay.includes(m))||(dbKeys&&dbKeys.has(anaNameKey(e.name)));
+ // Nationen-Kürzel (z. B. GER) treffen nur den Verband, nicht Namen oder Vereine, in denen die Buchstaben vorkommen
+ const hay=[e.name,e.club,e.nat].join(' ').toLowerCase(), nat=String(e.nat||'').trim().toLowerCase();
+ return marks.some(m=>ANA_NATS.has(m.toUpperCase())?nat===m:hay.includes(m))||(dbKeys&&dbKeys.has(anaNameKey(e.name)));
 }
 function anaDbKeys(){return $('anaDbMark').checked?new Set(db.map(a=>anaNameKey(a.name))):null}
 // Kennzahlen: je Durchgang getrennt; Gesamt, Laufzeit, Rückstand über alle (bei mehreren Klassen: je Klasse)
@@ -4761,12 +4763,14 @@ function anaNiceStep(range,target,time){
  if(time){const raw=range/target; return [1,2,5,10,15,30,60,120,300,600].find(v=>v>=raw)||900}
 const raw=range/target, p=Math.pow(10,Math.floor(Math.log10(raw||1))), m=raw/p; return (m<1.5?1:m<3?2:m<7?5:10)*p}
 
-const ANA_CH=[['main','Abstand zum Besten'],['scatter','Speed × Weite'],['sgate','Speed nach Luke'],['sref','Speed zum Bezugsniveau'],['sall','Speed gesamt'],['cnt','Teilnehmer je Verband/Verein'],['best','Beste Platzierung'],['fast','Schnellste Laufzeit'],['rgap','Rückstand Lauf in %'],['sgap','Rückstand Sprung in %'],['avgj','Ø Sprung'],['avgt','Ø Lauf'],['pieCnt','Kuchen: Sportler'],['pieTop','Kuchen: Top 10'],['pieT3','Kuchen: Top 3'],['pieT5','Kuchen: Top 5'],['grpSucc','Erfolg je Verband/Verein'],['matrix','Matrix Masse × Klasse'],['kpis','Kennzahlen-Kacheln'],['pieStat','Kuchen: Wertung']];
+const ANA_CH=[['main','Abstand zum Besten'],['scatter','Speed × Weite'],['sgate','Speed nach Luke'],['sref','Speed zum Bezugsniveau'],['sref15','Bezugsniveau Top 15'],['sall','Speed gesamt'],['strack','Spur: Speed im Verlauf'],['snat','Beste Nationen (Speed)'],['cnt','Teilnehmer je Verband/Verein'],['best','Beste Platzierung'],['fast','Schnellste Laufzeit'],['rgap','Rückstand Lauf in %'],['sgap','Rückstand Sprung in %'],['avgj','Ø Sprung'],['avgt','Ø Lauf'],['pieCnt','Kuchen: Sportler'],['pieTop','Kuchen: Top 10'],['pieT3','Kuchen: Top 3'],['pieT5','Kuchen: Top 5'],['grpSucc','Erfolg je Verband/Verein'],['matrix','Matrix Masse × Klasse'],['kpis','Kennzahlen-Kacheln'],['pieStat','Kuchen: Wertung']];
 // Kategorien der Diagrammauswahl: [Titel, Schlüssel, Bedingung]
-const ANA_CHCAT=[['Allgemein',['main','cnt','best'],()=>true],['Speed',['scatter','sgate','sref','sall'],A=>A.has.speed],['Weite & Sprung',['sgap','avgj'],A=>A.has.dist||A.has.pts||A.has.total],['Lauf',['fast','rgap','avgt'],A=>A.has.time||A.has.ttime],['Dashboard',['kpis','matrix','grpSucc'],()=>true],['Kuchendiagramme',['pieCnt','pieT3','pieT5','pieTop','pieStat'],()=>true]];
-let anaCh={main:true,scatter:true,sgate:true,sref:true,sall:true,cnt:true,best:true,fast:true,rgap:true,sgap:true,avgj:false,avgt:false,pieCnt:true,pieTop:true,pieT3:true,pieT5:true,grpSucc:true,matrix:true,kpis:true,pieStat:true}, anaPct=false;
+const ANA_CHCAT=[['Allgemein',['main','cnt','best'],()=>true],['Speed',['sgate','sall','strack','sref','sref15','scatter','snat'],A=>A.has.speed],['Weite & Sprung',['sgap','avgj'],A=>A.has.dist||A.has.pts||A.has.total],['Lauf',['fast','rgap','avgt'],A=>A.has.time||A.has.ttime],['Dashboard',['kpis','matrix','grpSucc'],()=>true],['Kuchendiagramme',['pieCnt','pieT3','pieT5','pieTop','pieStat'],()=>true]];
+let anaCh={main:true,scatter:true,sgate:true,sref:true,sall:true,snat:true,strack:true,sref15:true,cnt:true,best:true,fast:true,rgap:true,sgap:true,avgj:false,avgt:false,pieCnt:true,pieTop:true,pieT3:true,pieT5:true,grpSucc:true,matrix:true,kpis:true,pieStat:true}, anaPct=false;
 try{Object.assign(anaCh,JSON.parse(localStorage.getItem('nk_anach')||'{}')); anaPct=localStorage.getItem('nk_anapct')==='1'}catch(e){}
 function anaToggleCh(k){anaCh[k]=!anaCh[k]; try{localStorage.setItem('nk_anach',JSON.stringify(anaCh))}catch(e){} anaRenderCharts()}
+let anaNat3=false; try{anaNat3=localStorage.getItem('nk_nat3')==='1'}catch(e){}
+function anaSetNat3(v){anaNat3=v; try{localStorage.setItem('nk_nat3',v?'1':'0')}catch(e){} anaRenderCharts()}
 function anaSetPct(v){anaPct=v; try{localStorage.setItem('nk_anapct',v?'1':'0')}catch(e){} anaRenderCharts()}
 // Gruppenauswertung je Verband bzw. Verein
 
@@ -4922,6 +4926,7 @@ function anaGateCtl(info){
 }
 const anaSgn2=v=>(v>=0.005?'+':v<=-0.005?'−':'')+Math.abs(v).toFixed(2);
 function anaSpeedCharts(A,marks,dbk){
+ const natOut=[]; window._anaNatHtml='';
  if(A.combined||!A.has.speed) return '';
  const W=window._fullW||640, mean=a=>a.reduce((x,y)=>x+y,0)/a.length, out=[];
  const P=[]; A.E.forEach(e=>e.rounds.forEach((r,k)=>{if(r.speed!=null) P.push({e,r,k,v:r.speed,g:r.gate,hl:anaIsMarked(e,marks,dbk)})}));
@@ -4935,7 +4940,13 @@ function anaSpeedCharts(A,marks,dbk){
  if(anaCh.sgate&&gates.length){
    const vals=P.filter(p=>p.g!=null).map(p=>p.v), lo0=Math.min(...vals), hi0=Math.max(...vals);
    const xmin=Math.floor((lo0-0.3)*2)/2, xmax=Math.ceil((hi0+0.3)*2)/2, step=anaNiceStep(xmax-xmin||1,6);
-   const maxHl=Math.max(0,...gates.map(g=>P.filter(p=>p.g===g&&p.hl).length)), lw=150, rw=24, rowH=62+11*Math.max(0,maxHl-2), top=14, H=top+gates.length*rowH+30, px=v=>lw+(v-xmin)/((xmax-xmin)||1)*(W-lw-rw);
+   const lw=150, rw=24, px=v=>lw+(v-xmin)/((xmax-xmin)||1)*(W-lw-rw);
+   // Beschriftung hervorgehobener Punkte: Namen in Ebenen über der Box, ohne Überlappung, mit Linie zum Punkt
+   const LBL={}; let maxLv=0;
+   gates.forEach(g=>{const hp=P.filter(p=>p.g===g&&p.hl).sort((a,b)=>a.v-b.v), ends=[]; const arr=[];
+     hp.forEach(p=>{const nm=p.e.name.slice(0,22), w=nm.length*6.6+8, late=px(p.v)+w>W-8, x0=late?px(p.v)-w+4:px(p.v)-4; let lv=0; while(ends[lv]!=null&&x0<ends[lv]+4) lv++; ends[lv]=x0+w; maxLv=Math.max(maxLv,lv+1); arr.push({p,nm,x0,lv,late})});
+     LBL[g]=arr});
+   const rowH=64+17*Math.max(0,maxLv-1)+(maxLv?8:0), top=14+(maxLv?0:0), H=top+gates.length*rowH+30;
    let svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Speed nach Luke">`;
    for(let t=Math.ceil(xmin/step)*step;t<=xmax+1e-9;t+=step) svg+=`<line x1="${px(t)}" x2="${px(t)}" y1="${top-4}" y2="${H-24}" stroke="#e5ebf3"/><text x="${px(t)}" y="${H-8}" text-anchor="middle">${+t.toFixed(2)}</text>`;
    gates.forEach((g,i)=>{
@@ -4946,7 +4957,8 @@ function anaSpeedCharts(A,marks,dbk){
      svg+=`<rect x="${px(q1)}" y="${cy-12}" width="${Math.max(2,px(q3)-px(q1))}" height="24" rx="4" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2"/><line x1="${px(md)}" x2="${px(md)}" y1="${cy-12}" y2="${cy+12}" stroke="${c}" stroke-width="3"/>`;
      pp.sort((a,b)=>a.v-b.v).forEach((p,j)=>{const dy=((j*7)%5-2)*4.5;
        svg+=`<g><title>${esc(p.e.name+': '+p.v.toFixed(1)+' km/h · Luke '+g+(A.maxR>1?' · '+(p.k+1)+'. Durchgang':''))}</title><circle cx="${px(p.v)}" cy="${cy+dy}" r="${p.hl?5.5:3.2}" fill="${c}" fill-opacity="${p.hl?1:.75}" ${p.hl?'stroke="#0f172a" stroke-width="2"':''}/></g>`});
-     pp.filter(p=>p.hl).forEach((p,j)=>{const late=px(p.v)>W-150; svg+=`<text x="${px(p.v)+(late?-8:8)}" y="${cy-16-j*11}" text-anchor="${late?'end':'start'}" class="lbl-strong">${esc(p.e.name.slice(0,22))}</text>`});
+     (LBL[g]||[]).forEach(l=>{const ty=cy-22-l.lv*17, dyp=((pp.indexOf(l.p)*7)%5-2)*4.5;
+       svg+=`<line x1="${px(l.p.v)}" x2="${px(l.p.v)}" y1="${cy+dyp-6}" y2="${ty+4}" stroke="#0f172a" stroke-width="1.2"/><text x="${l.x0+(l.late?l.nm.length*6.6+8:0)}" y="${ty}" text-anchor="${l.late?'end':'start'}" class="lbl-strong" style="paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round">${esc(l.nm)}</text>`});
    });
    svg+='</svg>';
    out.push(box('Speed nach Luke','Jeder Punkt ist ein Sprung. Box = mittlere 50 %, dicker Strich = Median, Linie = langsamster bis schnellster Sprung. So siehst du, wie stark die Luke den Speed bestimmt.',svg,anyHl?`<div class="chart-legend">${hlLegend}</div>`:''));
@@ -4983,13 +4995,88 @@ function anaSpeedCharts(A,marks,dbk){
    }
  }
 
+
+ // 3a) Spur: Speed über die Startreihenfolge (Startnummer) – wird die Spur schneller oder langsamer?
+ if(anaCh.strack){
+   const bibN=e=>{const m=String(e.bib||'').match(/\d+/); return m?parseInt(m[0],10):null};
+   for(let k=0;k<A.maxR;k++){
+     const pp=P.filter(p=>p.k===k), F=anaGateFit(pp), ttl='Spur: Speed im Verlauf'+(F.on?' (Luken ausgeglichen)':'')+(A.maxR>1?' – '+(k+1)+'. Durchgang':'');
+     const D=pp.map(p=>({p,x:bibN(p.e),y:F.on&&p.g!=null?F.f(p.v,p.g):p.v})).filter(d=>d.x!=null).sort((a,b)=>a.x-b.x);
+     if(D.length<6){ if(k===0) out.push(box(ttl,'Für diese Auswertung wird die Startnummer gebraucht (Spalte „StNr“ in der Spaltenzuordnung).','<p class="run-summary">Zu wenig Sportler mit Startnummer und Speed (mindestens 6).</p>')); continue; }
+     const n=D.length, mx=mean(D.map(d=>d.x)), my=mean(D.map(d=>d.y)); let sxx=0,sxy=0,syy=0; D.forEach(d=>{sxx+=(d.x-mx)**2; sxy+=(d.x-mx)*(d.y-my); syy+=(d.y-my)**2});
+     const b=sxx?sxy/sxx:0, a0=my-b*mx, r2=(sxx&&syy)?(sxy*sxy)/(sxx*syy):0, span=D[n-1].x-D[0].x||1, tot=b*span, se=n>2&&sxx?Math.sqrt(Math.max(0,(syy-b*sxy)/(n-2))/sxx):0, tstat=se?Math.abs(b)/se:0;
+     const sig=tstat>2&&Math.abs(tot)>=0.1;
+     const verdict=!sig?'Kein klarer Trend – die Spur bleibt über das Starterfeld etwa gleich ('+(tot>=0?'+':'−')+Math.abs(tot).toFixed(2).replace('.',',')+' km/h von der ersten bis zur letzten Startnummer).':(tot<0?'Die Spur wird langsamer: ':'Die Spur wird schneller: ')+(tot>=0?'+':'−')+Math.abs(tot).toFixed(2).replace('.',',')+' km/h von Startnummer '+D[0].x+' bis '+D[n-1].x+' ('+(b>=0?'+':'−')+Math.abs(b*10).toFixed(2).replace('.',',')+' km/h je 10 Starter, R² '+r2.toFixed(2).replace('.',',')+').';
+     const ys=D.map(d=>d.y), lo0=Math.min(...ys), hi0=Math.max(...ys), ymn=Math.floor((lo0-0.2)*2)/2, ymx=Math.ceil((hi0+0.2)*2)/2, yst=anaNiceStep(ymx-ymn||1,6);
+     const SH=Math.round(W*.5), L=56, Rm=20, T=20, B=44, X0=D[0].x, X1=D[n-1].x, xst=anaNiceStep(span,8), px=v=>L+(v-X0)/span*(W-L-Rm), py=v=>SH-B-(v-ymn)/((ymx-ymn)||1)*(SH-T-B);
+     const gs=[...new Set(D.map(d=>d.p.g).filter(g=>g!=null))].sort((x,y)=>x-y), colG=g=>ANA_GCOL[gs.indexOf(g)%ANA_GCOL.length], multiG=gs.length>1&&!F.on;
+     let svg=`<svg viewBox="0 0 ${W} ${SH}" width="${W}" role="img" aria-label="Speed über die Startnummer">`;
+     for(let t=Math.ceil(X0/xst)*xst;t<=X1+1e-9;t+=xst) svg+=`<line x1="${px(t)}" x2="${px(t)}" y1="${T}" y2="${SH-B}" stroke="#e5ebf3"/><text x="${px(t)}" y="${SH-B+16}" text-anchor="middle">${+t.toFixed(1)}</text>`;
+     for(let t=ymn;t<=ymx+1e-9;t+=yst) svg+=`<line x1="${L}" x2="${W-Rm}" y1="${py(t)}" y2="${py(t)}" stroke="#e5ebf3"/><text x="${L-8}" y="${py(t)+4}" text-anchor="end">${+t.toFixed(2)}</text>`;
+     svg+=`<text x="${(L+W-Rm)/2}" y="${SH-8}" text-anchor="middle">Startnummer (Reihenfolge im Durchgang)</text><text x="14" y="${(T+SH-B)/2}" text-anchor="middle" transform="rotate(-90 14 ${(T+SH-B)/2})">Speed (km/h)</text>`;
+     // gleitender Mittelwert (5 Sportler)
+     const rm=D.map((d,i)=>{const w=D.slice(Math.max(0,i-2),Math.min(n,i+3)); return {x:d.x,y:mean(w.map(q=>q.y))}});
+     svg+=`<polyline fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round" points="${rm.map(q=>px(q.x).toFixed(1)+','+py(q.y).toFixed(1)).join(' ')}"/>`;
+     svg+=`<line x1="${px(X0)}" x2="${px(X1)}" y1="${py(a0+b*X0)}" y2="${py(a0+b*X1)}" stroke="${sig?(tot<0?'#dc2626':'#16a34a'):'#475569'}" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+     [...D].sort((p,q)=>(p.p.hl?1:0)-(q.p.hl?1:0)).forEach(d=>{
+       const c=multiG&&d.p.g!=null?colG(d.p.g):ANA_RCOL[k%3];
+       svg+=`<g><title>${esc(d.p.e.name+' (Nr. '+d.x+'): '+d.y.toFixed(1)+' km/h'+(d.p.g!=null?' · Luke '+d.p.g:''))}</title><circle cx="${px(d.x)}" cy="${py(d.y)}" r="${d.p.hl?6.5:4.5}" fill="${c}" ${d.p.hl?'stroke="#0f172a" stroke-width="2"':'stroke="#fff" stroke-width="1.5"'}/>${d.p.hl?`<text x="${px(d.x)+9}" y="${py(d.y)-7}" class="lbl-strong">${esc(d.p.e.name.slice(0,20))}</text>`:''}</g>`;
+     });
+     svg+='</svg>';
+     const leg=`<div class="chart-legend"><span><i style="background:#f59e0b;height:4px;border-radius:2px"></i>gleitender Mittelwert (5 Sportler)</span><span><i style="background:${sig?(tot<0?'#dc2626':'#16a34a'):'#475569'};height:3px;border-radius:2px"></i>Trendlinie</span>${multiG?gs.map(g=>`<span><i style="background:${colG(g)};border-radius:50%"></i>Luke ${g}</span>`).join(''):''}${anyHl?hlLegend:''}</div>`;
+     out.push(box(ttl,verdict+(multiG?' Achtung: Die Luken wechseln im Durchgang – ohne Luken-Ausgleich ist der Trend verfälscht.':'')+' Jeder Punkt ist ein Sprung, sortiert nach Startnummer. Bei Durchgängen mit umgekehrter Startreihenfolge (z. B. Finale) passt die Startnummer nicht zur Reihenfolge – dort nur mit Vorsicht lesen.',svg,(F.multi?anaGateCtl(anaGatePtsInfo(pp)):'')+leg));
+   }
+ }
+
+ // 3b) Beste Nationen: Ø Speed je Verband (bzw. Verein) – unabhängig von der Gruppierung oben, auch bei reiner Sportler-Auswertung; wird als letzter Punkt der Speed-Auswertung angezeigt
+ if(anaCh.snat){
+   const hasN=A.E.some(e=>e.nat), hasC=A.E.some(e=>e.club), nby=hasN?'nat':(hasC?'club':''), nlab=nby==='club'?'Verein':'Verband', nlabs=nby==='club'?'Vereine':'Nationen/Verbände';
+   if(!nby){
+     natOut.push(box('Beste Nationen – Speed','In dieser Liste gibt es keine Spalte mit Nation/Verband oder Verein – ordne sie in der Spaltenzuordnung zu, dann erscheint hier der Vergleich.','<p class="run-summary">Keine Nation/Verband-Spalte erkannt.</p>'));
+   }else{
+     const fits=[]; for(let k=0;k<A.maxR;k++) fits[k]=anaGateFit(P.filter(p=>p.k===k));
+     const anyFit=fits.some(f=>f.multi), useAdj=fits.some(f=>f.on);
+     const G=new Map();
+     A.E.forEach(e=>{
+       const v=e.rounds.map((r,k)=>r.speed==null?null:(fits[k]&&fits[k].on&&r.gate!=null?fits[k].f(r.speed,r.gate):r.speed)).filter(x=>x!=null); if(!v.length) return;
+       const key=nby==='nat'?(e.nat||'').trim():anaClubName(e.club); if(!key) return;
+       if(!G.has(key)) G.set(key,[]); G.get(key).push({e,m:mean(v),n:v.length,hl:anaIsMarked(e,marks,dbk)});
+     });
+     let N=[...G].map(([label,l])=>({label,l,m:mean(l.map(x=>x.m)),n:l.length,jn:l.reduce((a,x)=>a+x.n,0),mx:Math.max(...l.map(x=>x.m)),hl:l.some(x=>x.hl)})).sort((a,b)=>b.m-a.m);
+     if(N.length){
+       const m3=anaNat3, A3=N.filter(x=>x.n>=3), B3=N.filter(x=>x.n<3);
+       if(m3) N=A3.concat(B3);
+       const cut=m3?A3.length:N.length, sep=m3&&A3.length>0&&B3.length>0, sepH=26;
+       const all=N.flatMap(x=>x.l.map(y=>y.m)), lo0=Math.min(...all), hi0=Math.max(...all), xmin=Math.floor((lo0-0.3)*2)/2, xmax=Math.ceil((hi0+0.2)*2)/2, step=anaNiceStep(xmax-xmin||1,6);
+       const lw=170, vw=220, rowH=26, top=24, H=top+N.length*rowH+(sep?sepH:0)+26, px=v=>lw+(v-xmin)/((xmax-xmin)||1)*(W-lw-vw), yOf=i=>top+i*rowH+(sep&&i>=cut?sepH:0);
+       let svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Beste Nationen nach Speed">`;
+       for(let t=Math.ceil(xmin/step)*step;t<=xmax+1e-9;t+=step) svg+=`<line x1="${px(t)}" x2="${px(t)}" y1="${top-6}" y2="${H-22}" stroke="#e5ebf3"/><text x="${px(t)}" y="${H-8}" text-anchor="middle">${+t.toFixed(2)}</text>`;
+       if(sep) svg+=`<rect x="0" y="${top+cut*rowH+2}" width="${W}" height="${sepH-4}" fill="#eef2f7"/><text x="10" y="${top+cut*rowH+sepH/2+3}" style="font-size:11px;font-weight:700;fill:#64748b">Weniger als 3 Sportler in der Wertung</text>`;
+       N.forEach((x,i)=>{
+         const y=yOf(i), cy=y+rowH/2+1, w=Math.max(2,px(x.m)-px(xmin)), low=m3&&i>=cut, rk=low?i-cut+1:i+1, first=(i===0&&!low);
+         svg+=`<g><title>${esc(x.label+': Ø '+x.m.toFixed(2)+' km/h · '+x.n+' Sportler · '+x.jn+' Sprünge · schnellster Sportler '+x.mx.toFixed(1))}</title><rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${i%2?'transparent':'#f8fafc'}"/>`;
+         svg+=`<text x="${lw-8}" y="${cy+4}" text-anchor="end" class="${x.hl?'lbl-strong':''}">${esc(rk+'. '+x.label.slice(0,22))}</text>`;
+         svg+=`<rect x="${px(xmin)}" y="${cy-8}" width="${w}" height="16" rx="3" fill="${first?'#16a34a':(low?'#94a3b8':(x.hl?'#0369a1':'#0284c7'))}" fill-opacity="${first?1:.85}"/>`;
+         x.l.forEach(y2=>{svg+=`<circle cx="${px(y2.m)}" cy="${cy}" r="${y2.hl?4.5:3}" fill="#fff" stroke="#0f172a" stroke-width="${y2.hl?2:1}"><title>${esc(y2.e.name+': Ø '+y2.m.toFixed(1)+' km/h')}</title></circle>`});
+         svg+=`<text x="${W-vw+10}" y="${cy+4}" class="${x.hl?'lbl-strong':''}">${esc('Ø '+x.m.toFixed(2)+' · '+x.n+' Sportler · max '+x.mx.toFixed(1))}</text></g>`;
+       });
+       svg+='</svg>';
+       const ctl=`<div class="chart-legend"><label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-weight:700;text-transform:none;letter-spacing:0;font-size:13px;margin:0"><input type="checkbox" style="width:18px;height:18px;min-width:0;padding:0;margin:0;flex:none" ${m3?'checked':''} onchange="anaSetNat3(this.checked)"> Nur ${nlabs} mit mindestens 3 Sportlern oben – weniger unten</label></div>`;
+       const leg='<div class="chart-legend"><span><i style="background:#16a34a"></i>schnellste(r) '+nlab+'</span><span><i style="background:#fff;border:2px solid #0f172a;border-radius:50%"></i>Ø je Sportler</span></div>';
+       natOut.push(box('Beste Nationen – Speed'+(nby==='club'?' (nach Verein)':'')+(useAdj?' (Luken ausgeglichen)':''),nlabs+' nach durchschnittlicher Anfahrtsgeschwindigkeit (Ø der Sportler, je Sportler Ø seiner Sprünge). Die Achse beginnt nicht bei 0 – die Balkenlänge zeigt den Abstand zwischen den '+nlabs+'. Nur Sportler mit Speed-Werten.'+(!m3&&N.some(x=>x.n<3)?' Bei '+nlabs+' mit nur 1–2 Sportlern ist der Wert wenig aussagekräftig – oben die Option „mindestens 3 Sportler“ einschalten.':''),svg,ctl+(anyFit?anaGateCtl(''):'')+leg));
+     }
+   }
+ }
+
  // 4) Speed zum Bezugsniveau (Mittelwert aller Springer), markierte Athleten als Balken + Tabelle der Schnellsten
- if(anaCh.sref){
+ for(const [vKey,topN] of [['sref',0],['sref15',15]]){
+  if(!anaCh[vKey]) continue;
+  {
    for(let k=0;k<A.maxR;k++){
      const pp=P.filter(p=>p.k===k); if(pp.length<3) continue;
      const F=anaGateFit(pp), multi=F.multi, adj=F.on, slope=F.slope, gRef=F.gRef;
      pp.forEach(p=>{p.adj=adj?F.f(p.v,p.g):p.v});
-     const ref=mean(pp.map(p=>p.adj)), sel=pp.filter(p=>p.hl), fallback=!sel.length;
+     const ref=topN?mean([...pp].sort((a,b)=>b.adj-a.adj).slice(0,topN).map(p=>p.adj)):mean(pp.map(p=>p.adj)), sel=pp.filter(p=>p.hl), fallback=!sel.length, nRef=topN?Math.min(topN,pp.length):pp.length;
      const show=fallback?[...pp].sort((a,b)=>b.adj-a.adj).slice(0,30):sel.sort((a,b)=>a.e.name.localeCompare(b.e.name));
      const D=show.map(p=>p.adj-ref), dmx=Math.max(0.1,...D), dmn=Math.min(-0.1,...D), ystep=anaNiceStep((dmx-dmn)||1,8);
      let y1=Math.ceil(dmx/ystep+1e-9)*ystep, y0=Math.floor(dmn/ystep-1e-9)*ystep; const padv=show.length>12?0.9:0.6; if(y1-dmx<ystep*padv) y1+=ystep; if(dmn-y0<ystep*padv) y0-=ystep;
@@ -5008,11 +5095,13 @@ function anaSpeedCharts(A,marks,dbk){
      });
      svg+='</svg>';
      const top6=[...pp].sort((a,b)=>b.v-a.v).slice(0,6);
-     const tab=`<div class="sref-tab"><div class="sref-h">Schnellste Athleten</div><div class="sref-rows">`+top6.map(p=>`<div class="sref-row${p.hl?' hl':''}"><span>${esc(p.e.name)}</span><span class="v">${p.v.toFixed(1)}</span><span class="g">${p.g!=null?'Luke '+p.g:''}</span></div>`).join('')+`</div><div class="sref-ref"><span>${adj?'Speeds auf Luke '+gRef+' verrechnet ('+slope.toFixed(2)+' km/h je Luke, '+anaGateModeTxt()+')':multi?'Ohne Luke-Ausgleich':''}</span><span>MW Bezugsniveau <b>${ref.toFixed(2)}</b></span></div></div>`;
+     const tab=`<div class="sref-tab"><div class="sref-h">Schnellste Athleten</div><div class="sref-rows">`+top6.map(p=>`<div class="sref-row${p.hl?' hl':''}"><span>${esc(p.e.name)}</span><span class="v">${p.v.toFixed(1)}</span><span class="g">${p.g!=null?'Luke '+p.g:''}</span></div>`).join('')+`</div><div class="sref-ref"><span>${adj?'Speeds auf Luke '+gRef+' verrechnet ('+slope.toFixed(2)+' km/h je Luke, '+anaGateModeTxt()+')':multi?'Ohne Luke-Ausgleich':''}</span><span>MW Bezugsniveau${topN?' (Top '+nRef+')':''} <b>${ref.toFixed(2)}</b></span></div></div>`;
      const ctl=multi?anaGateCtl(anaGatePtsInfo(pp)):'';
-     out.push(box('Geschwindigkeitsdifferenzen zum MW Bezugsniveau'+(A.maxR>1?' – '+(k+1)+'. Durchgang':''),(fallback?'Keine Athleten hervorgehoben – gezeigt werden die 30 Schnellsten. Trage oben bei „Hervorheben“ Namen oder Vereine ein. ':'')+'Balken = Anfahrtsgeschwindigkeit des Sportlers minus Mittelwert aller Springer des Durchgangs'+(adj?', nach Ausgleich der Luken':'')+'.',svg,ctl,tab));
+     out.push(box('Geschwindigkeitsdifferenzen zum MW Bezugsniveau'+(topN?' (schnellste '+nRef+')':'')+(A.maxR>1?' – '+(k+1)+'. Durchgang':''),(fallback?'Keine Athleten hervorgehoben – gezeigt werden die 30 Schnellsten. Trage oben bei „Hervorheben“ Namen oder Vereine ein. ':'')+'Balken = Anfahrtsgeschwindigkeit des Sportlers minus Mittelwert '+(topN?'der schnellsten '+nRef+' Springer':'aller Springer')+' des Durchgangs'+(adj?', nach Ausgleich der Luken':'')+'.',svg,ctl,tab));
    }
+  }
  }
+ window._anaNatHtml=natOut.join('');
  return out.join('');
 }
 function anaGroupCharts(A,marks,dbk){
@@ -5286,7 +5375,7 @@ function anaRenderCharts(){
  { const L=$('anaLeft'), w0=L.clientWidth||720, two=w0>=860; L.classList.toggle('two',two); window._colW=Math.max(360,Math.round((two?(w0-16)/2:w0)-46)); window._fullW=Math.min(900,Math.max(420,w0-46)); }
  try{anaDashboard(A)}catch(e){console.warn(e)}
  $('anaGroups').innerHTML=anaGroupCharts(A,anaMarks(),anaDbKeys());
- $('anaSpeedX').innerHTML=anaSpeedCharts(A,anaMarks(),anaDbKeys());
+ $('anaSpeedX').innerHTML=anaSpeedCharts(A,anaMarks(),anaDbKeys()); $('anaNat').innerHTML=window._anaNatHtml||'';
  $('anaChartParamWrap').style.display=(anaCh.main&&!A.combined)?'':'none';
 
  $('anaChartRoundWrap').style.display=(P&&P.round&&A.maxR>1)?'':'none';
