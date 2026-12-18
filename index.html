@@ -4012,7 +4012,10 @@ function anaNum(t){
 // Textbausteine einer Zeile: Zahlen einzeln, zusammenhängende Wörter als ein Textblock
 function anaCellsOf(items){
  const toks=[];
- items.forEach(it=>{const s=it.s, len=s.length||1, re=/\S+/g; let m; while((m=re.exec(s))) toks.push({s:/^\*\d{1,3}$/.test(m[0])?m[0].slice(1):m[0],x0:it.x+it.w*m.index/len,x1:it.x+it.w*(m.index+m[0].length)/len,h:it.h||8})});
+ items.forEach(it=>{const s=it.s, len=s.length||1, re=/\S+/g; let m; while((m=re.exec(s))){
+   const gch=/^[©®*]?\d{1,2}(→|->)\d{1,2}$/.test(m[0]), x0=it.x+it.w*m.index/len;
+   // Luke mit Wechsel („©26→25“): die neue Luke zählt, Breite wie eine normale Lukenzahl
+   toks.push({s:/^\*\d{1,3}$/.test(m[0])?m[0].slice(1):(gch?m[0].replace(/^[©®*]/,'').split(/→|->/)[1]:m[0]),x0,x1:it.x+it.w*(m.index+m[0].length)/len,h:it.h||8,gc:gch})}});
  toks.sort((a,b)=>a.x0-b.x0);
  // Geburtsdatum „4 JUN 1999“: nur das Jahr behalten (Tag und Monat würden sonst Spalten stören)
  for(let k=toks.length-3;k>=0;k--){
@@ -4027,7 +4030,7 @@ function anaCellsOf(items){
      if((/^\d{1,4}$/.test(tk.s)&&nextText)||/^(0\d|1[89]\d\d|20[0-2]\d)$/.test(tk.s)&&tk.x0-last.x1<tk.h*0.6) v=false;
    }
    if(!v&&last&&!last.v&&tk.x0-last.x1<tk.h*0.9){last.t+=' '+tk.s; last.x1=tk.x1}
-   else out.push({t:tk.s,x0:tk.x0,x1:tk.x1,h:tk.h,v});
+   else out.push({t:tk.s,x0:tk.x0,x1:tk.x1,h:tk.h,v,gc:tk.gc});
  });
  return out;
 }
@@ -4191,7 +4194,7 @@ function anaParsePages(pages){
  const good=normal.filter(r=>mainCells(r).filter(x=>x.v).length>=med*0.4);
  // Spalten bilden: Zahlen am rechten Rand ausrichten, Texte am linken Rand
  const cells=[];
- good.forEach((r,ri)=>r.lines.forEach((L,li)=>L.cells.forEach(c=>cells.push({c,ri,li,main:li===r.main,kind:c.v?'n':'t',a:c.v?c.x1:c.x0}))));
+ good.forEach((r,ri)=>r.lines.forEach((L,li)=>L.cells.forEach(c=>{if(!c.gc) cells.push({c,ri,li,main:li===r.main,kind:c.v?'n':'t',a:c.v?c.x1:c.x0})})));
  let groups=[];
  ['n','t'].forEach(kind=>{
    let g=null;
@@ -4217,6 +4220,11 @@ function anaParsePages(pages){
    const o=outRecs[idx.get(good[z.ri])].lines[z.li], id=cols[k].id;
    o[id]=o[id]?o[id]+' '+z.c.t:z.c.t;
  }));
+ // Luke mit Wechsel („©26→25“): Zelle der Zahlenspalte zuordnen, die sich am stärksten mit ihr überlappt (Ausrichtung variiert je Liste)
+ good.forEach((r,ri)=>r.lines.forEach((L,li)=>L.cells.forEach(c=>{ if(!c.gc) return;
+   let best=null,bo=0; cols.forEach(col=>{if(col.kind!=='n') return; const o=Math.min(c.x1,col.x1)-Math.max(c.x0,col.x0); if(o>bo){bo=o; best=col}});
+   if(best){const o=outRecs[idx.get(r)].lines[li]; if(o[best.id]==null) o[best.id]=c.t}
+ })));
  // Sportler ohne Wertung: Zellen der nächstliegenden Spalte zuordnen
  recs.forEach((r,ri)=>{ if(!r.status) return;
    r.lines.forEach((L,li)=>L.cells.forEach(c=>{
@@ -4310,6 +4318,7 @@ function anaGuess(file){
      else if(/(^|\s)(bib|st-?nr|startnr|startnummer)($|\s)|^(nr|no)$/.test(h)&&s.int>0.6&&c.x1<=nameX0+20&&one('bib')) t='bib';
      else if(/m\/s/i.test(c.head||'')&&dec&&one('wind')) t='wind';
      else if(/wind/.test(h)&&ptsW.test(h)&&dec&&s.mn===s.mx&&one('gatepts')) t='gatepts';
+     else if(ptsW.test(h)&&/compensation/.test(prevHd)&&dec&&used.has('gate')&&!used.has('wind')&&one('gatepts')) t='gatepts';
      else if(ptsW.test(h)&&/compensation/.test(prevHd)&&dec&&one('windpts')) t='windpts';
      else if(/wind/.test(h)&&ptsW.test(h)&&dec) t='windpts';
      else if(/wind/.test(h)&&dec&&one('wind')) t='wind';
@@ -4569,7 +4578,10 @@ function anaEntries(f){
    e.rank=(!e.status&&/^\d+/.test(e.rankTxt))?parseInt(e.rankTxt,10):null;
    e.rounds=[];
    rec.lines.forEach(L=>{
-     const g=t=>{const c=by(t)[0]; return c?anaNum(L[c.id]):null};
+     const g=t=>{const c=by(t)[0]; if(!c) return null; const raw=L[c.id];
+       // Luke mit Zusatz, z. B. „©17→16“ (Luke geändert): maßgeblich ist die neue Luke (zweite Zahl)
+       if(t==='gate'&&raw!=null&&!/^\s*\d+([.,]\d+)?\s*$/.test(String(raw))){const m=String(raw).match(/(\d+(?:[.,]\d+)?)/); return m?anaNum(m[1]):null}
+       return anaNum(raw)};
      const r={}; ANA_RKEYS.forEach(k=>r[k]=g(k));
      if(ANA_RKEYS.some(k=>r[k]!=null)) e.rounds.push(r);
    });
