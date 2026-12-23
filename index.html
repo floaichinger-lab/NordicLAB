@@ -401,9 +401,10 @@ body[data-av="charts"] #anaCard>:not(.ana-bar),body[data-av="cmp"] #anaCard>:not
 .ana-kpis{order:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.ana-kpis:empty{display:none}
 .ana-kpi{background:linear-gradient(160deg,#0f2f57,#0b4f7a);color:#fff;border-radius:14px;padding:12px 14px;min-width:0}.ana-kpi small{display:block;font-size:11.5px;color:#a9d3f2;letter-spacing:.03em}.ana-kpi b{display:block;font-size:19px;line-height:1.15;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ana-kpi em{font-style:normal;font-size:12px;color:#cfe3f7}.ana-kpi.gold{background:linear-gradient(160deg,#92400e,#d97706)}.ana-kpi.grn{background:linear-gradient(160deg,#065f46,#059669)}
 .ana-ov{order:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}.ana-ov:empty{display:none}.ana-ov .jchart{margin:0;min-width:0}
+.ana-mxbox{order:9}.ana-mxbox:empty{display:none}.ana-mxbox .jchart{margin:0}.ana-mxbox .ana-mx{width:100%;height:auto;max-width:1100px;display:block;margin:0 auto}
 .ana-dash>.ana-right{order:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.ana-dash>.ana-leftc{order:3}
 .ana-mx-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 6px;font-size:12.5px}.ana-mx-ctl select{padding:4px 8px}
-.ana-mx text{font-size:11.5px}.ana-mx .q{font-size:12px;font-weight:800;opacity:.85}
+.ana-mx text{font-size:13px}.ana-mx .q{font-size:12px;font-weight:800;opacity:.85}
 @media(max-width:1100px){.ana-ov{grid-template-columns:minmax(0,1fr)}}
 
 .vs-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
@@ -1397,6 +1398,7 @@ td.sl-ok{color:#047857;font-weight:700;background:#ecfdf5}td.sl-mid{color:#b4530
 <div class="ana-ov" id="anaOv"></div>
 <div class="ana-leftc"><div class="chartbox ana-left" id="anaLeft"><div id="anaChart"></div><div id="anaSpeedX"></div><div id="anaScatter"></div><div id="anaNat"></div><div id="anaGroups"></div></div></div>
 <div class="chartbox ana-right pie-row" id="anaPies"></div>
+<div class="ana-mxbox" id="anaMxBox"></div>
 </div>
 </section>
 
@@ -2056,6 +2058,21 @@ function renderEntry(){
  refresh();
 }
 // Alle abgeleiteten Anzeigen aktualisieren, ohne die Eingabetabelle anzufassen
+// Scrollposition (Seite und scrollbare Bereiche) beim Neuberechnen halten – sonst springt die Ansicht nach oben, weil sich die Seitenhöhe kurz ändert
+let _ksDepth=0;
+function keepScroll(fn){
+ if(_ksDepth>0) return fn();
+ _ksDepth++;
+ const sx=window.scrollX, sy=window.scrollY, cnt={}, sc=[];
+ try{ document.querySelectorAll('*').forEach(el=>{ if(el===document.body||el===document.documentElement) return; if(el.scrollTop>0||el.scrollLeft>0){const k=el.id||(el.tagName+'.'+el.className), i=cnt[k]=(cnt[k]||0)+1; sc.push({k,i,t:el.scrollTop,l:el.scrollLeft,id:!!el.id})}}); }catch(e){}
+ const hh=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight), oldMin=document.body.style.minHeight;
+ document.body.style.minHeight=hh+'px';
+ const restore=()=>{ window.scrollTo(sx,sy); try{ const cnt2={}, all=[...document.querySelectorAll('*')];
+   sc.forEach(o=>{ let el=null; if(o.id) el=document.getElementById(o.k); else {let n=0; for(const x of all){ if(x.tagName+'.'+x.className===o.k && ++n===o.i){el=x;break} }} if(el){el.scrollTop=o.t; el.scrollLeft=o.l} }) }catch(e){} };
+ let r;
+ try{ r=fn(); } finally { restore(); _ksDepth--; requestAnimationFrame(()=>{ document.body.style.minHeight=oldMin; restore() }); }
+ return r;
+}
 function refresh(){
  if(mode==='ana') return;
  if(mode==='lauf'){refreshLauf(); return}
@@ -2773,6 +2790,7 @@ function download(csv,name){
  if(/\.csv$/i.test(name)) csv=csvDecimalComma(csv);
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
 }
+{const _r=refresh; refresh=function(){return keepScroll(()=>_r.apply(this,arguments))}}
 ['event','date','place','hill','weather','juryWL','juryTD','juryTrainer','jn_a','jn_b','jn_c','jn_d','jn_e','kpoint','meter','gateFactor','gateRef','gateRef2','timeFactor','runDist','runStart','runRound','finishMode'].forEach(id=>$(id).addEventListener('input',refresh));
 $('judges').addEventListener('input',renderEntry);
 
@@ -4823,7 +4841,8 @@ function anaDashboard(A){
    `<div class="ana-kpi"><small>Größte Mannschaft</small><b title="${esc(biggest.label)}">${esc(biggest.label)}</b><em>${biggest.n} Starter${biggest.best?' · best. Pl. '+biggest.best:''}</em></div>`+
    (eff?`<div class="ana-kpi grn"><small>Beste Klasse (Ø Platz, ab 2 Starter)</small><b title="${esc(eff.label)}">${esc(eff.label)}</b><em>Ø Platz ${eff.avg.toFixed(1).replace('.',',')} · ${eff.n} Starter</em></div>`:'');
  }
- O.innerHTML=st?((anaCh.matrix?anaMatrix(A,st):'')+(anaCh.grpSucc?anaSuccChart(st.G,st.lab,A.combined):'')):'';
+ O.innerHTML=st?(anaCh.grpSucc?anaSuccChart(st.G,st.lab,A.combined):''):'';
+ $('anaMxBox').innerHTML=(st&&anaCh.matrix)?anaMatrix(A,st):'';
 }
 function anaMatrix(A,st){
  const hasPts=A.E.some(e=>e.total!=null);
@@ -4833,7 +4852,7 @@ function anaMatrix(A,st){
  const R=st.rows.map(r=>({r,x:r.n,v:m.get(r)})).filter(d=>d.v!=null&&Number.isFinite(d.v));
  const sel=`<div class="ana-mx-ctl noprint"><label>Klasse (Y-Achse):</label><select onchange="anaSetMx(this.value)">${Object.entries(M).map(([k,o])=>`<option value="${k}" ${k===key?'selected':''}>${o.l}</option>`).join('')}</select></div>`;
  if(R.length<2) return `<div class="jchart"><p class="chart-title">Matrix Masse × Klasse</p><p class="chart-sub">Zu wenige ${esc(st.lab)}e mit Platzierungen.</p></div>`;
- const W=600, H=420, L=52,Rr=18,T=16,B=44, pw=W-L-Rr, ph=H-T-B;
+ const W=1000, H=640, L=64,Rr=24,T=20,B=52, pw=W-L-Rr, ph=H-T-B;
  const xs=R.map(d=>d.x), xmx=Math.max(...xs), X1=Math.max(2,xmx)+.6, X0=0.4;
  const sc=d=>m.high?d.v:-d.v, ss=R.map(sc), smn=Math.min(...ss), smx=Math.max(...ss), pad=(smx-smn||1)*.12, S0=smn-pad, S1=smx+pad;
  const px=x=>L+(x-X0)/(X1-X0)*pw, py=s=>T+ph-(s-S0)/(S1-S0)*ph;
@@ -4853,11 +4872,11 @@ function anaMatrix(A,st){
  svg+=`<text x="${(L+W-Rr)/2}" y="${H-6}" text-anchor="middle" style="font-weight:700">Starter je ${esc(st.lab)} (Masse) →</text><text transform="rotate(-90 13 ${T+ph/2})" x="13" y="${T+ph/2}" text-anchor="middle" style="font-weight:700">${esc(m.l)} (Klasse) →</text>`;
  // Punkte + Beschriftung ohne Überlappung
  const pts=R.map(d=>{const cx=px(d.x), cy=py(sc(d)), top=d.x>=xRef&&sc(d)>=sRef, perl=d.x<xRef&&sc(d)>=sRef, mass=d.x>=xRef&&sc(d)<sRef; return {d,cx,cy,col:perl?'#d97706':top?'#059669':mass?'#dc2626':'#64748b'}});
- pts.forEach(q=>{svg+=`<g><title>${esc(q.d.r.label+': '+q.d.r.n+' Starter · '+m.l+': '+m.f(q.d.v)+' · '+q.d.r.t3+'× Top 3'+(q.d.r.best?' · bester Platz '+q.d.r.best:''))}</title><circle cx="${q.cx}" cy="${q.cy}" r="${6+Math.min(6,q.d.r.t3*1.5)}" fill="${q.col}" fill-opacity=".85" stroke="#fff" stroke-width="2"/></g>`});
- const placed=[]; [...pts].sort((a,b)=>a.cy-b.cy).forEach(q=>{const t=q.d.r.label.length>16?q.d.r.label.slice(0,15)+'…':q.d.r.label, w=t.length*6.1;
+ pts.forEach(q=>{svg+=`<g><title>${esc(q.d.r.label+': '+q.d.r.n+' Starter · '+m.l+': '+m.f(q.d.v)+' · '+q.d.r.t3+'× Top 3'+(q.d.r.best?' · bester Platz '+q.d.r.best:''))}</title><circle cx="${q.cx}" cy="${q.cy}" r="${8+Math.min(8,q.d.r.t3*1.8)}" fill="${q.col}" fill-opacity=".85" stroke="#fff" stroke-width="2"/></g>`});
+ const placed=[]; [...pts].sort((a,b)=>a.cy-b.cy).forEach(q=>{const t=q.d.r.label.length>24?q.d.r.label.slice(0,23)+'…':q.d.r.label, w=t.length*7.2;
    let side=q.cx+w+14>W-Rr?-1:1, x=side>0?q.cx+11:q.cx-11, y=q.cy+4, tries=0;
-   const hit=(x0,y0)=>placed.some(b=>Math.abs(b.y-y0)<12&&x0<b.x+b.w&&x0+w>b.x);
-   const x0f=()=>side>0?x:x-w; while(hit(x0f(),y)&&tries<6){y+=(tries%2?-1:1)*(12+tries*3); tries++}
+   const hit=(x0,y0)=>placed.some(b=>Math.abs(b.y-y0)<15&&x0<b.x+b.w&&x0+w>b.x);
+   const x0f=()=>side>0?x:x-w; while(hit(x0f(),y)&&tries<8){y+=(tries%2?-1:1)*(15+tries*3); tries++}
    placed.push({x:x0f(),y,w}); svg+=`<text x="${x}" y="${y}" text-anchor="${side>0?'start':'end'}" style="fill:#0b1f3a">${esc(t)}</text>`});
  svg+='</svg>';
  return `<div class="jchart"><p class="chart-title">Matrix: Masse × Klasse je ${esc(st.lab)}</p><p class="chart-sub">Jeder Punkt ist ein ${esc(st.lab)}. Waagerecht: wie viele Starter, senkrecht: wie gut (gestrichelt = Durchschnitt des Feldes). Größere Punkte = mehr Podiumsplätze.</p>${sel}${svg}</div>`;
@@ -4906,6 +4925,7 @@ function anaSetGate(k,v){
   anaRenderCharts();
 }
 function anaSetGateAdj(v){anaSetGate('adj',v)}
+['anaRenderCharts','anaRenderTabs','anaRenderVs','anaRenderCompare'].forEach(n=>{const f=window[n]; if(typeof f==='function') window[n]=function(){return keepScroll(()=>f.apply(this,arguments))}});
 // Luke ausgleichen: Speed je Luke (km/h) entweder aus den Daten geschätzt (Steigung Speed ~ Luke über alle Sprünge des Durchgangs) oder fest vorgegeben
 function anaGateFit(pp){
   const gs=pp.filter(p=>p.g!=null), multi=pp.length>1&&gs.length===pp.length&&new Set(gs.map(p=>p.g)).size>1;
@@ -7310,9 +7330,10 @@ function p220PdfSrc(){
  if(!f){$('p2pBar').style.display='none'; $('p2pList').innerHTML=''; secW.style.display='none'; $('p2pMsg').textContent='Links ein PDF hinzufügen oder eine geladene Liste wählen – sie erscheint dann hier.'; return}
  const secs=f.sections&&f.sections.length>1?f.sections:[];
  secW.style.display=secs.length?'':'none'; $('p2pSec').innerHTML=secs.map(s=>`<option>${esc(s)}</option>`).join(''); if(secs.length&&secs.includes(f.secSel)) $('p2pSec').value=f.secSel;
- const C=p2pCandCols(f), sel=$('p2pCol');
+ const rankT=c=>({gap:0,time:1,ttime:2,jgap:3}[c.type]??4), C=p2pCandCols(f).map((c,i)=>({c,i})).sort((a,b)=>rankT(a.c)-rankT(b.c)||a.i-b.i).map(o=>o.c), sel=$('p2pCol');
  sel.innerHTML=C.map(c=>`<option value="${c.id}">${esc((c.head||'Spalte')+(P2P_TYPE[c.type]?' ('+P2P_TYPE[c.type]+')':''))}</option>`).join('');
- const pick=C.find(c=>c.type==='time')||C.find(c=>c.type==='ttime')||C.find(c=>c.type==='gap')||C[0]; if(pick) sel.value=pick.id;
+ // Standard: der Rückstand (Sieger = 0), sonst Zeit / Gesamtzeit
+ const pick=C.find(c=>c.type==='gap')||C.find(c=>c.type==='time')||C.find(c=>c.type==='ttime')||C[0]; if(pick) sel.value=pick.id;
  if(!$('p2pRace').value) $('p2pRace').value='';
  $('p2pRace').placeholder=(f.title||f.name||'Name des Laufs').slice(0,60);
  if(!C.length){$('p2pMsg').textContent='In dieser Liste wurde keine Zeit-Spalte erkannt. In der Wettkampfanalyse kannst du die Spalten zuordnen und die Liste hier dann auswählen.'; $('p2pBar').style.display='none'; $('p2pList').innerHTML=''; return}
@@ -7323,7 +7344,7 @@ function p2pParse(f){
  const nameC=f.cols.find(c=>c.type==='name'), yrC=f.cols.find(c=>c.type==='year'), colId=$('p2pCol').value; if(!nameC||!colId) return [];
  let recs=(typeof anaRecs==='function'?anaRecs(f):f.recs).filter(r=>!r.status);
  if(f.sections&&f.sections.length>1){const sec=$('p2pSec').value||f.secSel; recs=recs.filter(r=>r.sec===sec)}
- const out=[];
+ const out=[], colObj=f.cols.find(c=>c.id===colId)||{}, isGap=colObj.type==='gap', seenSec=new Set();
  recs.forEach(r=>{
    const main=r.lines[r.main]||{}; let name=String(main[nameC.id]||'').replace(/\s+/g,' ').trim();
    if(!name){ // Name umgebrochen (Vorname über, Nachname unter der Zeile): beide Teile, sonst der erste Textteil
@@ -7335,6 +7356,8 @@ function p2pParse(f){
    let v=main[colId]; if(v==null||v==='') v=(r.lines.map(L=>L[colId]).find(x=>x!=null&&x!=='')); if(v==null||v==='') return;
    v=String(v).trim().split(/\s+/)[0].replace(/^\+/,''); if(!p2pIsTime(v)||p2ms(v)==null) return;
    let yr=yrC?String(main[yrC.id]||'').trim():''; if(/^\d{4}$/.test(yr)) yr=yr.slice(-2);
+   // Rückstands-Spalte: beim Sieger steht dort die Gesamtzeit – er ist der Bezugspunkt (Rückstand 0)
+   if(isGap&&!seenSec.has(r.sec||'')){seenSec.add(r.sec||''); v='0:00.0'}
    out.push({name,time:v,yr});
  });
  return out;
